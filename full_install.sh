@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # Установочный скрипт мультипротокольной VPN/Proxy панели управления
-# Единый порт 443 | Ubuntu 20.04 / 22.04 / 24.04 (amd64), 22.04 / 24.04 (arm64)
+# Единый порт 443 | Ubuntu 20.04 / 22.04 / 24.04 / 26.04 (amd64), 22.04 / 24.04 / 26.04 (arm64)
 # ==============================================================================
 
 set -euo pipefail
@@ -31,7 +31,7 @@ case "$ARCH" in
     *) log_error "Неподдерживаемая архитектура: $ARCH" ;;
 esac
 . /etc/os-release
-if [[ "$ID" != "ubuntu" || ! "$VERSION_ID" =~ ^(20\.04|22\.04|24\.04)$ || ( "$DEB_ARCH" = arm64 && "$VERSION_ID" = 20.04 ) ]]; then
+if [[ "$ID" != "ubuntu" || ! "$VERSION_ID" =~ ^(20\.04|22\.04|24\.04|26\.04)$ || ( "$DEB_ARCH" = arm64 && "$VERSION_ID" = 20.04 ) ]]; then
     log_error "Неподдерживаемая комбинация Ubuntu и архитектуры: ${VERSION_ID}/${DEB_ARCH}"
 fi
 
@@ -537,23 +537,7 @@ systemctl restart nginx "$PHP_FPM_SERVICE" xray mita hysteria-server caddy
 chgrp -R www-data /etc/letsencrypt || true
 chmod -R g+rX /etc/letsencrypt || true
 
-# ── Sysctl ──────────────────────────────────────────────────────────────────
-log_info "Настройка sysctl: включение пересылки пакетов и BBR..."
-sysctl -w net.ipv4.ip_forward=1
-sysctl -w net.ipv6.conf.all.forwarding=1
-sysctl -w net.core.default_qdisc=fq
-sysctl -w net.ipv4.tcp_congestion_control=bbr
-
-grep -q "net.ipv4.ip_forward=1" /etc/sysctl.conf || echo "net.ipv4.ip_forward=1" >> /etc/sysctl.conf
-grep -q "net.ipv6.conf.all.forwarding=1" /etc/sysctl.conf || echo "net.ipv6.conf.all.forwarding=1" >> /etc/sysctl.conf
-grep -q "net.core.default_qdisc=fq" /etc/sysctl.conf || echo "net.core.default_qdisc=fq" >> /etc/sysctl.conf
-grep -q "net.ipv4.tcp_congestion_control=bbr" /etc/sysctl.conf || echo "net.ipv4.tcp_congestion_control=bbr" >> /etc/sysctl.conf
-
-# ── iptables: Port Hopping для Hysteria ─────────────────────────────────────
-log_info "Настройка iptables для Hysteria 2 Port Hopping..."
-iptables-legacy -t nat -D PREROUTING -p udp --dport 20000:50000 -j REDIRECT --to-ports 443 2>/dev/null || true
-iptables-legacy -t nat -A PREROUTING -p udp --dport 20000:50000 -j REDIRECT --to-ports 443
-netfilter-persistent save 2>/dev/null || true
+# sysctl (пересылка пакетов, BBR) и Port Hopping для Hysteria настраивает system_setup.sh выше.
 
 # ── UFW: автоматическое открытие рабочих портов ────────────────────────────
 if command -v ufw >/dev/null && ufw status 2>/dev/null | grep -q "Status: active"; then

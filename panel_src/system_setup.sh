@@ -119,6 +119,26 @@ chown -R www-data:www-data "$PANEL_DIR/db"
 chmod 700 "$PANEL_DIR/db"
 find "$PANEL_DIR/db" -type f -exec chmod 600 {} +
 
+# ── Сеть: sysctl и Port Hopping для Hysteria 2 ───────────────────────────────
+# Свой файл в sysctl.d: /etc/sysctl.conf в Ubuntu 26.04 уже не читается.
+put_file 644 /etc/sysctl.d/99-vpn-panel.conf << 'EOF'
+net.ipv4.ip_forward=1
+net.ipv6.conf.all.forwarding=1
+net.core.default_qdisc=fq
+net.ipv4.tcp_congestion_control=bbr
+EOF
+sysctl -q -p /etc/sysctl.d/99-vpn-panel.conf || true
+# Правило в таблице по умолчанию (nft с Ubuntu 22.04): netfilter-persistent сохраняет
+# именно её. Прежние версии ставили правило через iptables-legacy, и после перезагрузки
+# оно пропадало - переносим.
+HOP_RULE=(-t nat -p udp --dport 20000:50000 -j REDIRECT --to-ports 443)
+if command -v iptables-legacy >/dev/null && [[ $(readlink -f "$(command -v iptables)") != *legacy* ]]; then
+    while iptables-legacy "${HOP_RULE[@]:0:2}" -D PREROUTING "${HOP_RULE[@]:2}" 2>/dev/null; do :; done
+fi
+iptables "${HOP_RULE[@]:0:2}" -C PREROUTING "${HOP_RULE[@]:2}" 2>/dev/null \
+    || iptables "${HOP_RULE[@]:0:2}" -A PREROUTING "${HOP_RULE[@]:2}"
+netfilter-persistent save >/dev/null 2>&1 || true
+
 # ── Переход со старых версий (до v0.9.7 или без файла VERSION) ───────────────
 version_lt() { [[ $1 != "$2" && $(printf '%s\n%s\n' "${1#v}" "${2#v}" | sort -V | head -n 1) == "${1#v}" ]]; }
 if [[ -n $PREV_VERSION ]] && { [[ $PREV_VERSION == unknown ]] || version_lt "$PREV_VERSION" v0.9.7; }; then

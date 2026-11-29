@@ -7,7 +7,6 @@ function relay_main_ip(): string {
     $ch = curl_init('https://api.ipify.org');
     curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 5]);
     $ip = trim((string)curl_exec($ch));
-    curl_close($ch);
     if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) return $ip;
     // Запасной вариант, если ipify недоступен: IP, сохранённый установщиком.
     $paths = json_decode((string)@file_get_contents('/var/www/panel/db/paths.json'), true);

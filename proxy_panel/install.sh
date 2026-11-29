@@ -11,7 +11,7 @@ OPENVPN_PORT=51820
 
 [[ $EUID -eq 0 ]] || { echo 'Запустите установщик от root.' >&2; exit 1; }
 . /etc/os-release
-[[ $ID == ubuntu && $VERSION_ID =~ ^(20\.04|22\.04|24\.04)$ ]] || { echo 'Поддерживается Ubuntu 20.04/22.04/24.04.' >&2; exit 1; }
+[[ $ID == ubuntu && $VERSION_ID =~ ^(20\.04|22\.04|24\.04|26\.04)$ ]] || { echo 'Поддерживается Ubuntu 20.04/22.04/24.04/26.04.' >&2; exit 1; }
 case "$(uname -m)" in x86_64|aarch64) ;; *) echo 'Нужен сервер x86_64 или arm64.' >&2; exit 1 ;; esac
 [[ ! -e "$RELAY_DIR/settings.json" ]] || { echo 'Прокладка уже установлена. Повторная установка не перезаписывает ключи.' >&2; exit 1; }
 

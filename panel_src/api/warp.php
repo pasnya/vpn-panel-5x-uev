@@ -68,7 +68,6 @@ try {
         $response = curl_exec($ch);
         $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $curl_error = curl_error($ch);
-        curl_close($ch);
         
         if ($http_code < 200 || $http_code >= 300) {
             $err_msg = "Ошибка API Cloudflare (HTTP $http_code): " . $response;

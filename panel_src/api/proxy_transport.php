@@ -34,7 +34,6 @@ function relay_call(array $settings, string $path, ?array $body = null): array {
     $raw = curl_exec($ch);
     $error = curl_error($ch);
     $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
     if ($raw === false) throw new RuntimeException('Не удалось связаться с прокладкой: ' . $error);
     $data = json_decode($raw, true);
     if (!is_array($data)) throw new RuntimeException('Прокладка вернула неверный ответ');

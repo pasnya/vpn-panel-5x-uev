@@ -39,7 +39,6 @@ function github_latest_tag($repo) {
     ]);
     $ok = curl_exec($ch) !== false && curl_getinfo($ch, CURLINFO_RESPONSE_CODE) < 400;
     $url = (string)curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
-    curl_close($ch);
     if (!$ok || !preg_match('#/releases/tag/([^/?\#]+)$#', $url, $m)) return null;
     return rawurldecode($m[1]);
 }

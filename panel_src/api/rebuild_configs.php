@@ -24,6 +24,8 @@ function panel_write_if_changed(string $path, string $content): bool {
 }
 
 function panel_xray_without_clients(array $config): array {
+    // Через JSON к одному виду: в новом конфиге stdClass ({}), в прочитанном - массивы.
+    $config = json_decode(json_encode($config), true);
     foreach ($config['inbounds'] ?? [] as $i => $inbound) {
         if (($inbound['protocol'] ?? '') === 'vless') $config['inbounds'][$i]['settings']['clients'] = [];
     }
@@ -264,7 +266,9 @@ function rebuild_configs() {
                 $xray_config['outbounds'] = $outbounds;
                 $xray_config['api'] = ["tag" => "api", "services" => ["StatsService", "HandlerService"]];
                 $xray_config['stats'] = new stdClass();
-                $xray_config['policy'] = ["levels" => ["0" => ["statsUserUplink" => true, "statsUserDownlink" => true]]];
+                // levels - объект с ключом "0": PHP-массив [0 => ...] json_encode запишет списком,
+                // и Xray не запустится ("cannot unmarshal array into ... policy.levels").
+                $xray_config['policy'] = ["levels" => (object)["0" => ["statsUserUplink" => true, "statsUserDownlink" => true]]];
                 $xray_config['routing'] = ["rules" => $rules];
                 $has_api = false;
                 foreach ($xray_config['inbounds'] as $inbound) if (($inbound['tag'] ?? '') === 'api') $has_api = true;

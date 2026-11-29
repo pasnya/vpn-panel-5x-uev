@@ -30,9 +30,9 @@ if [[ "$UPDATE_ONLY" == "1" ]]; then
 fi
 [[ ! -e /var/www/panel/db/panel.db ]] || { echo 'Панель уже установлена. Веб-установщик предназначен для нового сервера.' >&2; exit 1; }
 . /etc/os-release
-[[ $ID == ubuntu && $VERSION_ID =~ ^(20\.04|22\.04|24\.04)$ ]] || { echo 'Нужна Ubuntu 20.04, 22.04 или 24.04.' >&2; exit 1; }
+[[ $ID == ubuntu && $VERSION_ID =~ ^(20\.04|22\.04|24\.04|26\.04)$ ]] || { echo 'Нужна Ubuntu 20.04, 22.04, 24.04 или 26.04.' >&2; exit 1; }
 case "$(uname -m):$VERSION_ID" in
-    x86_64:*|aarch64:22.04|aarch64:24.04) ;;
+    x86_64:*|aarch64:22.04|aarch64:24.04|aarch64:26.04) ;;
     *) echo 'Неподдерживаемая архитектура для этой версии Ubuntu.' >&2; exit 1 ;;
 esac
 for tool in curl python3 openssl systemctl; do

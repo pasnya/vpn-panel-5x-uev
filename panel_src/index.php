@@ -149,7 +149,6 @@ if (file_exists($ip_cache_file) && (time() - filemtime($ip_cache_file) < 86400))
         CURLOPT_SSL_VERIFYPEER => true,
     ]);
     $ext_ip = curl_exec($ch);
-    curl_close($ch);
     
     if ($ext_ip && filter_var(trim($ext_ip), FILTER_VALIDATE_IP)) {
         $ip_server = trim($ext_ip);
@@ -343,7 +342,7 @@ foreach ($services as $srv) {
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token']) ?>">
                 <div class="fg">
                     <label for="inputClientName">Название профиля</label>
-                    <input type="text" id="inputClientName" name="username" required maxlength="48" pattern="[a-zA-Z0-9_-]+" placeholder="например, alex_vpn">
+                    <input type="text" id="inputClientName" name="username" required maxlength="48" pattern="[a-zA-Z0-9_\-]+" placeholder="например, alex_vpn">
                 </div>
                 <p style="font-size:13px;color:var(--text-dim)">Понадобится только название. Панель сама выберет готовый домен; без домена создаст профиль Reality.</p>
                 <details>

@@ -49,8 +49,8 @@ Client names, domain and IP in the screenshots are demo data. The interface is i
 
 ## 💻 Requirements
 
-* **OS**: Ubuntu 20.04 / 22.04 / 24.04 (clean server recommended)
-* **Arch**: `x86_64` (AMD64) on 20.04/22.04/24.04; `arm64` on 22.04/24.04
+* **OS**: Ubuntu 20.04 / 22.04 / 24.04 / 26.04 (clean server recommended)
+* **Arch**: `x86_64` (AMD64) on 20.04/22.04/24.04/26.04; `arm64` on 22.04/24.04/26.04
 * **Access**: `root` (or `sudo`)
 * **Network**: Public IPv4, ports `80` and `443` open
 
@@ -93,7 +93,7 @@ Device (.ovpn) --OpenVPN, inside Russia--> Relay in Russia --Reality / xHTTP acr
 * **Direct to the main server abroad**: VLESS Reality, xHTTP, Hysteria 2, NaiveProxy or Mieru, with any app that supports the chosen protocol. OpenVPN is never used for the main server.
 * **Through the relay**: any OpenVPN client, including routers. Only TCP and DNS pass through the relay, so use direct Reality or Hysteria 2 profiles for UDP games and calls.
 
-Run on a clean Ubuntu 20.04 / 22.04 / 24.04 VPS in Russia (x86_64 or ARM64):
+Run on a clean Ubuntu 20.04 / 22.04 / 24.04 / 26.04 VPS in Russia (x86_64 or ARM64):
 
 ```bash
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/pasnya/vpn-panel-5x-uev/v0.9.8/proxy_panel/install.sh)"
