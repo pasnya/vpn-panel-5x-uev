@@ -103,6 +103,20 @@ Paste the generated pairing string into the **Relay Server** section of the main
 
 ---
 
+## 🏠 Server at Home Behind a Router
+
+The panel also runs on a home Ubuntu machine, as long as your ISP gives you a public IP. Port 443 on the router is often taken or blocked - that's fine.
+
+1. On the router, forward any free external port (for example 8080, TCP and UDP) to port 443 of the panel machine.
+2. Home IPs change, so get a free DDNS name (No-IP, Dynu, DuckDNS, etc.).
+3. In the panel, open **Connection address** and enter the DDNS name and the external port. Links, QR codes and the subscription switch to them right away.
+
+Without a domain this gives you VLESS Reality - the main protocol and enough for phones and laptops. xHTTP, NaiveProxy and Hysteria 2 need a Let's Encrypt certificate, which can only be issued over external port 80: if your router can forward that too, add the DDNS name in the panel as a domain.
+
+Behind carrier-grade NAT (CGNAT) port forwarding won't help: the DDNS address won't match the router's WAN address.
+
+---
+
 ## 🌀 Why Cloudflare WARP?
 
 Short answer: so picky websites stop side-eyeing your server.

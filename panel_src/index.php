@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/api/security.php';
+require_once __DIR__ . '/api/endpoint.php';
 panel_session();
 
 if (isset($_GET['logout'])) {
@@ -134,6 +135,7 @@ if ($xray_content) {
     }
 }
 
+$endpoint = panel_public_endpoint();
 $ip_server = '127.0.0.1';
 $saved_ip = $paths_data['public_ip'] ?? '';
 if (filter_var($saved_ip, FILTER_VALIDATE_IP)) $ip_server = $saved_ip;
@@ -310,7 +312,7 @@ foreach ($services as $srv) {
                     <?php foreach ($users as $u): ?>
                     <tr id="clientRow-<?= htmlspecialchars($u['username']) ?>">
                         <td><strong class="client-name"><?= htmlspecialchars($u['username']) ?></strong></td>
-                        <td><code class="mono"><?= htmlspecialchars(mb_substr($u['uuid'], 0, 8)) ?>…</code></td>
+                        <td><code class="mono"><?= htmlspecialchars(substr($u['uuid'], 0, 8)) ?>…</code></td>
                         <td><span class="tag <?= $u['status'] === 'active' ? 'tag-ok' : 'tag-warn' ?>"><?= $u['status'] ?></span></td>
                         <td style="text-align: right;">
                             <button class="btn btn-sm" id="btnConfigs-<?= htmlspecialchars($u['username']) ?>" data-client-id="<?= (int)$u['id'] ?>" onclick="showConfigs('<?= htmlspecialchars($u['username']) ?>','<?= htmlspecialchars($u['uuid']) ?>','<?= $u['domain_id'] ?>',<?= htmlspecialchars(json_encode($active_domains), ENT_QUOTES, 'UTF-8') ?>,'<?= $public_key ?>','<?= $obfs_password ?>','<?= $reality_sni ?>','<?= $reality_sid ?>','<?= htmlspecialchars($xhttp_path) ?>')">Подключить</button>
@@ -582,6 +584,20 @@ foreach ($services as $srv) {
         </div>
 
         <!-- Change Password -->
+        <div class="card" id="endpointCard">
+            <div class="section-title">
+                <span class="icon">🏠</span> Адрес для подключения
+            </div>
+            <p>Нужно, если сервер стоит дома за роутером. Укажите DDNS-имя вместо меняющегося IP и внешний порт, который роутер пробрасывает на порт 443 сервера (TCP, а для Hysteria 2 ещё и UDP). Ссылки и подписка будут строиться с ними. Пусто - IP сервера и порт 443.</p>
+            <?php if (isset($_GET['endpoint_saved'])): ?><div class="alert alert-info">Сохранено. Добавьте профили в VPN-приложения заново: старые ссылки ведут на прежний адрес. Подписка обновится сама.</div><?php endif; ?>
+            <form action="api/set_endpoint.php" method="POST" id="formEndpoint">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token']) ?>">
+                <div class="fg"><label for="inputPublicHost">Внешний адрес</label><input type="text" id="inputPublicHost" name="public_host" maxlength="253" value="<?= htmlspecialchars($endpoint['host']) ?>" placeholder="<?= htmlspecialchars($ip_server) ?>"></div>
+                <div class="fg"><label for="inputPublicPort">Внешний порт</label><input type="number" id="inputPublicPort" name="public_port" min="1" max="65535" value="<?= (int)$endpoint['port'] ?>"></div>
+                <button type="submit" class="btn" id="btnSubmitEndpoint" style="width:100%; justify-content:center;">Сохранить</button>
+            </form>
+        </div>
+
         <div class="card" id="changePasswordCard">
             <div class="section-title">
                 <span class="icon">🔒</span> Безопасность
@@ -599,11 +615,11 @@ foreach ($services as $srv) {
     </div>
 
 </div>
-<script>window.panelServerIp = <?= json_encode($ip_server, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;</script>
+<script>window.panelServerIp = <?= json_encode($endpoint['host'] ?: $ip_server, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>; window.panelPublicPort = <?= (int)$endpoint['port'] ?>;</script>
 <script>window.panelHysteriaSni = <?= json_encode($hysteria_sni, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;</script>
     <script>window.justCreatedClientId = <?= isset($_GET['created']) ? (int)$_GET['created'] : 0 ?>; window.relayConnected = <?= is_file('/var/www/panel/db/proxy_panel.json') ? 'true' : 'false' ?>;</script>
 <script src="assets/js/qrcode.min.js"></script>
-<script src="assets/js/main.js"></script>
+<script src="assets/js/main.js?v=<?= (int)@filemtime(__DIR__ . '/assets/js/main.js') ?>"></script>
 <?php if (count(array_filter($domains, static function ($d) { return in_array($d['ssl_status'], ['requesting', 'issuing'], true); })) > 0): ?>
 <script>setTimeout(() => location.reload(), 15000);</script>
 <?php endif; ?>

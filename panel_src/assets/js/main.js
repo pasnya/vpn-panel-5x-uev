@@ -50,6 +50,8 @@ function showConfigs(username, uuid, domain_id, domains, publicKey, obfsPassword
     let domain = domains.find(d => d.id == domain_id);
 
     let serverIp = window.panelServerIp || window.location.hostname;
+    // Внешний порт: роутер может пробрасывать, например, 8080 на 443 сервера.
+    let port = window.panelPublicPort || 443;
     let mainDomain = domain ? domain.domain_name : '';
     let naiveSub = domain ? (domain.naive_sub || mainDomain) : '';
     let hasDomain = !!domain;
@@ -58,19 +60,19 @@ function showConfigs(username, uuid, domain_id, domains, publicKey, obfsPassword
     if (!pathName.startsWith('/')) pathName = '/' + pathName;
     if (!pathName.endsWith('/')) pathName = pathName + '/';
 
-    let vlessReality = `vless://${uuid}@${serverIp}:443?security=reality&sni=${realitySni || 'yahoo.com'}&pbk=${publicKey}&fp=chrome&type=tcp&flow=xtls-rprx-vision${realitySid ? '&sid=' + realitySid : ''}#Reality-${username}`;
+    let vlessReality = `vless://${uuid}@${serverIp}:${port}?security=reality&sni=${realitySni || 'yahoo.com'}&pbk=${publicKey}&fp=chrome&type=tcp&flow=xtls-rprx-vision${realitySid ? '&sid=' + realitySid : ''}#Reality-${username}`;
 
     let configs = [
         { id: 'link-vless-reality', label: 'VLESS + Reality', value: vlessReality, available: true, note: 'Не требует домен (работает через IP)' },
     ];
 
     if (hasDomain) {
-        configs.push({ id: 'link-subscription', label: 'Единая подписка', value: `https://${mainDomain}/sub/${encodeURIComponent(uuid)}`, available: true });
-        let vlessXhttp = `vless://${uuid}@${serverIp}:443?security=tls&sni=${mainDomain}&fp=chrome&type=xhttp&host=${mainDomain}&path=${pathName}&alpn=h2,http/1.1#XHTTP-${username}`;
-        let naiveLink = `naive+https://${username}:${uuid}@${naiveSub}:443#Naive-${username}`;
-        let hysteriaLink = `hysteria2://${uuid}@${serverIp}:443?obfs-password=${obfsPassword}&security=tls&sni=${window.panelHysteriaSni || mainDomain}&alpn=h3,h2,http/1.1#Hysteria-${username}`;
+        configs.push({ id: 'link-subscription', label: 'Единая подписка', value: `https://${mainDomain}${port === 443 ? '' : ':' + port}/sub/${encodeURIComponent(uuid)}`, available: true });
+        let vlessXhttp = `vless://${uuid}@${serverIp}:${port}?security=tls&sni=${mainDomain}&fp=chrome&type=xhttp&host=${mainDomain}&path=${pathName}&alpn=h2,http/1.1#XHTTP-${username}`;
+        let naiveLink = `naive+https://${username}:${uuid}@${naiveSub}:${port}#Naive-${username}`;
+        let hysteriaLink = `hysteria2://${uuid}@${serverIp}:${port}?obfs-password=${obfsPassword}&security=tls&sni=${window.panelHysteriaSni || mainDomain}&alpn=h3,h2,http/1.1#Hysteria-${username}`;
         let mieruPassword = uuid.replace(/-/g, '').substring(0, 16);
-        let mieruLink = `mieru://${username}:${mieruPassword}@${serverIp}:443?transport=TCP&multiplexing=MULTIPLEXING_LOW`;
+        let mieruLink = `mieru://${username}:${mieruPassword}@${serverIp}:${port}?transport=TCP&multiplexing=MULTIPLEXING_LOW`;
         
         let mieruClashConfig = [
             'mixed-port: 7890',
@@ -82,7 +84,7 @@ function showConfigs(username, uuid, domain_id, domains, publicKey, obfsPassword
             '  - name: Mieru-' + username,
             '    type: mieru',
             '    server: ' + serverIp,
-            '    port: 443',
+            '    port: ' + port,
             '    transport: TCP',
             '    udp: true',
             '    username: ' + username,

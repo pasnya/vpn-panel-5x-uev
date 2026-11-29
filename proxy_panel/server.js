@@ -67,7 +67,7 @@ function xrayConfig(data, name, port) {
     return {
         log: { loglevel: 'warning' },
         inbounds: [{ listen: '127.0.0.1', port, protocol: 'socks', settings: { udp: true } }],
-        outbounds: [{ tag: 'to-main', protocol: 'vless', settings: { vnext: [{ address: data.serverIp, port: 443, users: [user] }] },
+        outbounds: [{ tag: 'to-main', protocol: 'vless', settings: { vnext: [{ address: data.serverIp, port: data.serverPort || 443, users: [user] }] },
             streamSettings: reality
                 ? { network: 'tcp', security: 'reality', realitySettings: { fingerprint: 'chrome', serverName: data.realitySni, publicKey: data.publicKey, shortId: data.realitySid, spiderX: '/' } }
                 : { network: 'xhttp', security: 'tls', tlsSettings: { serverName: data.domain, fingerprint: 'chrome', alpn: ['h2', 'http/1.1'] }, xhttpSettings: { host: data.domain, path: '/' + data.xhttpPath + '/' } }
@@ -77,6 +77,7 @@ function xrayConfig(data, name, port) {
 
 function validatePairing(data) {
     if (!data || !validHost(data.serverIp) || !/^[a-f\d-]{36}$/i.test(data.uuid || '') || !/^[A-Za-z0-9_-]{40,50}$/.test(data.publicKey || '')) throw new Error('Неверные параметры основного сервера');
+    if (data.serverPort !== undefined && !(Number.isInteger(data.serverPort) && data.serverPort >= 1 && data.serverPort <= 65535)) throw new Error('Неверный порт основного сервера');
     if (!validHost(data.realitySni) || !/^[a-f\d]{0,16}$/i.test(data.realitySid || '')) throw new Error('Неверные параметры Reality');
     if (data.domain && (!validHost(data.domain) || !/^[a-f\d]{8,64}$/i.test(data.xhttpPath || ''))) throw new Error('Неверные параметры xHTTP');
 }

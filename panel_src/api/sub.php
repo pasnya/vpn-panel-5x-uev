@@ -16,11 +16,15 @@ if (!$user) {
     http_response_code(404);
     exit;
 }
+require_once __DIR__ . '/endpoint.php';
 $paths = json_decode(@file_get_contents('/var/www/panel/db/paths.json'), true) ?: [];
+$endpoint = panel_public_endpoint();
+$port = $endpoint['port'];
 // /tmp очищается при перезагрузке, поэтому запасной вариант - IP, сохранённый установщиком.
-$server = trim(@file_get_contents('/tmp/server_public_ip.txt') ?: '');
-if (!filter_var($server, FILTER_VALIDATE_IP)) $server = (string)($paths['public_ip'] ?? '');
-if (!filter_var($server, FILTER_VALIDATE_IP)) $server = $user['domain_name'] ?: '';
+// Заданный в панели внешний адрес (DDNS-имя за роутером) важнее определённого IP.
+$server = $endpoint['host'] ?: trim(@file_get_contents('/tmp/server_public_ip.txt') ?: '');
+if (!$endpoint['host'] && !filter_var($server, FILTER_VALIDATE_IP)) $server = (string)($paths['public_ip'] ?? '');
+if (!$endpoint['host'] && !filter_var($server, FILTER_VALIDATE_IP)) $server = $user['domain_name'] ?: '';
 if (!$server) {
     http_response_code(503);
     exit('Public server address unavailable');
@@ -37,18 +41,18 @@ foreach ($xray['inbounds'] ?? [] as $inbound) {
 $publicKey = trim(@file_get_contents('/etc/xray/public.key') ?: '');
 $uuid = $user['uuid'];
 $name = rawurlencode($user['username']);
-$links = ["vless://{$uuid}@{$server}:443?security=reality&sni=" . rawurlencode($sni) . "&pbk=" . rawurlencode($publicKey) . "&fp=chrome&type=tcp&flow=xtls-rprx-vision&sid=" . rawurlencode($sid) . "#Reality-{$name}"];
+$links = ["vless://{$uuid}@{$server}:{$port}?security=reality&sni=" . rawurlencode($sni) . "&pbk=" . rawurlencode($publicKey) . "&fp=chrome&type=tcp&flow=xtls-rprx-vision&sid=" . rawurlencode($sid) . "#Reality-{$name}"];
 if ($user['domain_name']) {
     $domain = $user['domain_name'];
     $path = '/' . trim($paths['xhttp_path'] ?? 'xhttp', '/') . '/';
-    $links[] = "vless://{$uuid}@{$server}:443?security=tls&sni={$domain}&fp=chrome&type=xhttp&host={$domain}&path=" . rawurlencode($path) . "&alpn=h2#XHTTP-{$name}";
-    $links[] = "naive+https://{$name}:{$uuid}@{$user['naive_sub']}:443#Naive-{$name}";
+    $links[] = "vless://{$uuid}@{$server}:{$port}?security=tls&sni={$domain}&fp=chrome&type=xhttp&host={$domain}&path=" . rawurlencode($path) . "&alpn=h2#XHTTP-{$name}";
+    $links[] = "naive+https://{$name}:{$uuid}@{$user['naive_sub']}:{$port}#Naive-{$name}";
     $hysteria = @file_get_contents('/etc/hysteria/config.yaml') ?: '';
     $obfs = preg_match('/password:\s*"([^"]+)"/', $hysteria, $match) ? $match[1] : '';
     // Hysteria 2 работает с сертификатом первого активного домена и отклоняет чужой SNI.
     $hysteriaSni = $db->query("SELECT domain_name FROM domains WHERE ssl_status = 'active' ORDER BY id LIMIT 1")->fetchColumn() ?: $domain;
-    $links[] = "hysteria2://{$uuid}@{$server}:443?obfs-password=" . rawurlencode($obfs) . "&security=tls&sni={$hysteriaSni}#Hysteria-{$name}";
+    $links[] = "hysteria2://{$uuid}@{$server}:{$port}?obfs-password=" . rawurlencode($obfs) . "&security=tls&sni={$hysteriaSni}#Hysteria-{$name}";
     $mieruPassword = substr(str_replace('-', '', $uuid), 0, 16);
-    $links[] = "mieru://{$name}:{$mieruPassword}@{$server}:443?transport=TCP&multiplexing=MULTIPLEXING_LOW#Mieru-{$name}";
+    $links[] = "mieru://{$name}:{$mieruPassword}@{$server}:{$port}?transport=TCP&multiplexing=MULTIPLEXING_LOW#Mieru-{$name}";
 }
 echo base64_encode(implode("\n", $links) . "\n");
