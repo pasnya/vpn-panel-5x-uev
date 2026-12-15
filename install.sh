@@ -3,7 +3,7 @@
 # Флаг --update обновляет уже установленную панель до последнего релиза.
 set -euo pipefail
 
-PANEL_REF=${PANEL_REF:-v0.9.10}
+PANEL_REF=${PANEL_REF:-v0.9.11}
 INSTALLER_DIR=/opt/vpn-panel-installer
 INSTALLER_PORT=8444
 BASE_URL="https://raw.githubusercontent.com/pasnya/vpn-panel-5x-uev/${PANEL_REF}"
@@ -82,6 +82,7 @@ Wants=network-online.target
 
 [Service]
 Type=simple
+Environment=HOME=/root
 ExecStart=/usr/bin/python3 /opt/vpn-panel-installer/web_installer.py
 WorkingDirectory=/opt/vpn-panel-installer
 Restart=on-failure

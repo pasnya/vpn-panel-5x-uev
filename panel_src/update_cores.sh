@@ -160,8 +160,9 @@ do_update_caddy() {
         *) echo "ERROR: Unsupported architecture"; exit 1 ;;
     esac
     install_go "$go_arch" || { echo "ERROR: Could not install Go from go.dev"; exit 1; }
-    export GOPATH=$HOME/go
-    export PATH=/usr/local/go/bin:$PATH:$GOPATH/bin
+    export HOME="${HOME:-/root}"
+    export GOPATH="$HOME/go"
+    export PATH="/usr/local/go/bin:$PATH:$GOPATH/bin"
     go install github.com/caddyserver/xcaddy/cmd/xcaddy@latest
     GOWORK=off xcaddy build --with github.com/caddyserver/forwardproxy@caddy2=github.com/klzgrad/forwardproxy@naive
     mv caddy /usr/local/bin/caddy

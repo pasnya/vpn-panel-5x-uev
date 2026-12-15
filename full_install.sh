@@ -6,7 +6,8 @@
 
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
-PANEL_REF="v0.9.10"
+export HOME="${HOME:-/root}"
+PANEL_REF="v0.9.11"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -116,8 +117,8 @@ install_go() {
     rm -f "$tmp"
 }
 install_go "$DEB_ARCH" || log_error "Не удалось установить Go с go.dev для сборки Caddy."
-export GOPATH=$HOME/go
-export PATH=/usr/local/go/bin:$PATH:$GOPATH/bin
+export GOPATH="$HOME/go"
+export PATH="/usr/local/go/bin:$PATH:$GOPATH/bin"
 if ! command -v xcaddy &> /dev/null; then
     go install github.com/caddyserver/xcaddy/cmd/xcaddy@latest
 fi

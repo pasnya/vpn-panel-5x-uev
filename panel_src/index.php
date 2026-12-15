@@ -249,7 +249,7 @@ foreach ($services as $srv) {
         <p>Клиенты подключаются к прокладке по OpenVPN. Она передаёт трафик на этот VPN-сервер через доступный протокол.</p>
         <div id="relayNotConnected">
             <p>На втором VPS с Ubuntu запустите установщик. Он выдаст строку для связи.</p>
-            <pre class="cfg-code-block">bash -c "$(curl -fsSL https://raw.githubusercontent.com/pasnya/vpn-panel-5x-uev/v0.9.10/proxy_panel/install.sh)"</pre>
+            <pre class="cfg-code-block">bash -c "$(curl -fsSL https://raw.githubusercontent.com/pasnya/vpn-panel-5x-uev/v0.9.11/proxy_panel/install.sh)"</pre>
             <div class="fg"><label for="relayPairCode">Строка подключения прокладки</label><input id="relayPairCode" type="password" autocomplete="off" placeholder="Вставьте строку из установщика"></div>
             <button type="button" class="btn" id="relayConnectButton" onclick="connectRelay()">Подключить прокладку</button>
         </div>
@@ -315,18 +315,32 @@ foreach ($services as $srv) {
                         <td><code class="mono"><?= htmlspecialchars(substr($u['uuid'], 0, 8)) ?>…</code></td>
                         <td><span class="tag <?= $u['status'] === 'active' ? 'tag-ok' : 'tag-warn' ?>"><?= $u['status'] ?></span></td>
                         <td style="text-align: right;">
-                            <button class="btn btn-sm" id="btnConfigs-<?= htmlspecialchars($u['username']) ?>" data-client-id="<?= (int)$u['id'] ?>" onclick="showConfigs('<?= htmlspecialchars($u['username']) ?>','<?= htmlspecialchars($u['uuid']) ?>','<?= $u['domain_id'] ?>',<?= htmlspecialchars(json_encode($active_domains), ENT_QUOTES, 'UTF-8') ?>,'<?= $public_key ?>','<?= $obfs_password ?>','<?= $reality_sni ?>','<?= $reality_sid ?>','<?= htmlspecialchars($xhttp_path) ?>')">Подключить</button>
-                            <details style="display:inline-block;text-align:left"><summary class="btn btn-sm btn-outline">Изменить</summary>
-                                <form action="api/update_client.php" method="POST" style="padding:12px;min-width:220px">
-                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token']) ?>">
-                                    <input type="hidden" name="id" value="<?= (int)$u['id'] ?>">
-                                    <label>Статус <select name="status"><option value="active" <?= $u['status'] === 'active' ? 'selected' : '' ?>>Активен</option><option value="disabled" <?= $u['status'] === 'disabled' ? 'selected' : '' ?>>Отключён</option></select></label>
-                                    <label>Действует до <input type="date" name="expires_at" value="<?= htmlspecialchars($u['expires_at'] ? substr($u['expires_at'], 0, 10) : '') ?>"></label>
-                                    <label>Лимит Xray, ГиБ <input type="number" step="0.1" min="0" name="traffic_limit_gb" value="<?= htmlspecialchars((string)round($u['traffic_limit'] / 1073741824, 1)) ?>"></label>
-                                    <small>Использовано: <?= htmlspecialchars((string)round($u['traffic_used'] / 1073741824, 2)) ?> ГиБ</small>
-                                    <button type="submit" class="btn btn-sm">Сохранить</button>
-                                </form>
-                            </details>
+                            <div class="client-actions">
+                                <button class="btn btn-sm" id="btnConfigs-<?= htmlspecialchars($u['username']) ?>" data-client-id="<?= (int)$u['id'] ?>" onclick="showConfigs('<?= htmlspecialchars($u['username']) ?>','<?= htmlspecialchars($u['uuid']) ?>','<?= $u['domain_id'] ?>',<?= htmlspecialchars(json_encode($active_domains), ENT_QUOTES, 'UTF-8') ?>,'<?= $public_key ?>','<?= $obfs_password ?>','<?= $reality_sni ?>','<?= $reality_sid ?>','<?= htmlspecialchars($xhttp_path) ?>')">Подключить</button>
+                                <details class="client-edit-details"><summary class="btn btn-sm btn-outline">Изменить</summary>
+                                    <form action="api/update_client.php" method="POST" class="client-edit-form">
+                                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token']) ?>">
+                                        <input type="hidden" name="id" value="<?= (int)$u['id'] ?>">
+                                        <div class="fg">
+                                            <label>Статус</label>
+                                            <select name="status">
+                                                <option value="active" <?= $u['status'] === 'active' ? 'selected' : '' ?>>Активен</option>
+                                                <option value="disabled" <?= $u['status'] === 'disabled' ? 'selected' : '' ?>>Отключён</option>
+                                            </select>
+                                        </div>
+                                        <div class="fg">
+                                            <label>Действует до</label>
+                                            <input type="date" name="expires_at" value="<?= htmlspecialchars($u['expires_at'] ? substr($u['expires_at'], 0, 10) : '') ?>">
+                                        </div>
+                                        <div class="fg">
+                                            <label>Лимит Xray, ГиБ</label>
+                                            <input type="number" step="0.1" min="0" name="traffic_limit_gb" value="<?= htmlspecialchars((string)round($u['traffic_limit'] / 1073741824, 1)) ?>">
+                                        </div>
+                                        <div class="client-usage">Использовано: <?= htmlspecialchars((string)round($u['traffic_used'] / 1073741824, 2)) ?> ГиБ</div>
+                                        <button type="submit" class="btn btn-sm">Сохранить</button>
+                                    </form>
+                                </details>
+                            </div>
                         </td>
                     </tr>
                     <?php endforeach; ?>
@@ -567,8 +581,12 @@ foreach ($services as $srv) {
         <!-- Change Password -->
         <div class="card" id="logsCard">
             <div class="section-title"><span class="icon">📋</span> Журналы служб</div>
-            <select id="logService"><option>nginx</option><option>caddy</option><option>xray</option><option>mita</option><option>hysteria-server</option></select>
-            <button type="button" class="btn btn-sm" onclick="loadLogs()">Показать последние 100 строк</button>
+            <div class="logs-controls">
+                <div class="fg">
+                    <select id="logService" aria-label="Служба"><option>nginx</option><option>caddy</option><option>xray</option><option>mita</option><option>hysteria-server</option></select>
+                </div>
+                <button type="button" class="btn btn-sm" onclick="loadLogs()">Показать последние 100 строк</button>
+            </div>
             <pre id="logsContent" style="white-space:pre-wrap;max-height:350px;overflow:auto"></pre>
         </div>
 
@@ -578,7 +596,10 @@ foreach ($services as $srv) {
             <a class="btn btn-sm" href="api/backup.php">Скачать копию</a>
             <form action="api/restore.php" method="POST" enctype="multipart/form-data" style="margin-top:16px">
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token']) ?>">
-                <label>Восстановить на этом сервере <input type="file" name="backup" accept=".zip,application/zip" required></label>
+                <div class="fg">
+                    <label for="inputBackupFile">Восстановить на этом сервере</label>
+                    <input type="file" id="inputBackupFile" name="backup" accept=".zip,application/zip" required>
+                </div>
                 <button type="submit" class="btn btn-sm">Восстановить</button>
             </form>
         </div>

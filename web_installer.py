@@ -390,6 +390,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond_json(404, {"error": "Не найдено"})
 
         env = os.environ.copy()
+        env.setdefault("HOME", "/root")
         env["VPN_INSTALLER_DIR"] = str(ROOT)
         domain = str(body.get("domain", "")).strip().lower()
         naive_sub = str(body.get("naive_sub", "")).strip().lower()
